@@ -1,5 +1,5 @@
 ﻿#!/usr/bin/env python3
-"""전 채널 공용 영상 물리 검문소 (Exit 0 통과본만 업로드 허용)."""
+"""AGY 공용 영상 물리 검문소 v2 (Exit 0 통과본만 업로드 허용)."""
 from __future__ import annotations
 
 import argparse
@@ -18,7 +18,22 @@ if hasattr(sys.stderr, "reconfigure"):
 FRAME_W = 17
 FRAME_H = 16
 FRAME_BYTES = FRAME_W * FRAME_H
+SCAN_FPS = 2
+MIN_REPEAT_GAP_FRAMES = 16  # 8초 (2fps 기준)
+REPEAT_WIN_FRAMES = 6       # 연속 3초 (2fps 기준)
+MAX_BUCKET_ITEMS = 6
+MAX_HAMMING_DIST = 5
+
 DEFAULT_MAX_STATIC = {"longform": 9.5, "shorts": 9.5, "lecture": 120.0}
+DEFAULT_MIN_BITRATE = {"longform": 800.0, "shorts": 250.0, "lecture": 250.0}
+SYSTEM_FONT_CANDIDATES = (
+    r"C:\Windows\Fonts\malgunbd.ttf",
+    r"C:\Windows\Fonts\arialbd.ttf",
+    "/System/Library/Fonts/AppleSDGothicNeo.ttc",
+    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+    "/System/Library/Fonts/Helvetica.ttc",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+)
 
 
 def run_cmd(cmd: list[str], timeout_s: int = 180) -> subprocess.CompletedProcess[str]:
@@ -31,6 +46,14 @@ def run_cmd(cmd: list[str], timeout_s: int = 180) -> subprocess.CompletedProcess
         errors="replace",
         timeout=timeout_s,
     )
+
+
+def find_system_font() -> str | None:
+    """Windows·macOS·Linux 공용 타임스탬프 폰트 경로를 찾아 ffmpeg용으로 이스케이프한다."""
+    for raw in SYSTEM_FONT_CANDIDATES:
+        if Path(raw).exists():
+            return raw.replace("\\", "/").replace(":", "\\:")
+    return None
 
 
 def parse_ffprobe_meta(video_path: Path) -> dict[str, Any]:
@@ -129,8 +152,48 @@ def compute_dhash64(frame: bytes) -> int:
     return bits
 
 
+def window_similar(hashes: list[int], active_flags: list[bool], idx: int, cand: int) -> bool:
+    """두 시점의 연속 3초(6프레임) 활성 본화면 dHash 해밍 거리가 모두 허용치 이하인지 확인한다."""
+    if cand < REPEAT_WIN_FRAMES - 1 or idx - cand < MIN_REPEAT_GAP_FRAMES:
+        return False
+    for k in range(REPEAT_WIN_FRAMES):
+        if not active_flags[idx - k] or not active_flags[cand - k]:
+            return False
+        if (hashes[idx - k] ^ hashes[cand - k]).bit_count() > MAX_HAMMING_DIST:
+            return False
+    return True
+
+
+def is_clip_repeat(
+    idx: int,
+    hashes: list[int],
+    active_flags: list[bool],
+    band_buckets: list[dict[int, list[int]]],
+) -> bool:
+    """4개 16비트 LSH 밴드에서 후보를 O(1) 조회해 비연속 클립 재탕 여부를 판별한다."""
+    cur_hash = hashes[idx]
+    checked: set[int] = set()
+    matched = False
+
+    for band in range(4):
+        key = (cur_hash >> (band * 16)) & 0xFFFF
+        bucket = band_buckets[band].setdefault(key, [])
+        for cand in bucket:
+            if cand in checked:
+                continue
+            checked.add(cand)
+            if window_similar(hashes, active_flags, idx, cand):
+                matched = True
+                break
+        if len(bucket) < MAX_BUCKET_ITEMS:
+            bucket.append(idx)
+        if matched:
+            break
+    return matched
+
+
 def analyze_motion_and_loops(video_path: Path, duration_sec: float) -> dict[str, Any]:
-    """1fps 17x16 raw 파이프로 정지화면 연속 길이와 비연속 동일 클립 재탕 비율을 O(N) 측정한다."""
+    """하단 25% 자막 영역을 제외한 본화면 75%를 2fps 스캔해 정지화면과 클립 재탕 비율을 측정한다."""
     cmd = [
         "ffmpeg",
         "-hide_banner",
@@ -139,7 +202,7 @@ def analyze_motion_and_loops(video_path: Path, duration_sec: float) -> dict[str,
         "-i",
         str(video_path),
         "-vf",
-        f"fps=1,scale={FRAME_W}:{FRAME_H}:flags=area,format=gray",
+        f"fps={SCAN_FPS},crop=iw:ih*0.75:0:0,scale={FRAME_W}:{FRAME_H}:flags=area,format=gray",
         "-f",
         "rawvideo",
         "pipe:1",
@@ -147,12 +210,12 @@ def analyze_motion_and_loops(video_path: Path, duration_sec: float) -> dict[str,
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     assert proc.stdout is not None
 
-    max_frames = max(60, int(duration_sec) + 30)
+    max_frames = max(120, int(duration_sec * SCAN_FPS) + 60)
     hashes: list[int] = []
     active_flags: list[bool] = []
     prev_frame: bytes | None = None
-    cur_static = 0
-    max_static = 0
+    cur_static_frames = 0
+    max_static_frames = 0
 
     for _ in range(max_frames):
         chunk = proc.stdout.read(FRAME_BYTES)
@@ -168,11 +231,11 @@ def analyze_motion_and_loops(video_path: Path, duration_sec: float) -> dict[str,
             mad = diff_sum / float(FRAME_BYTES)
             is_static = mad < 1.2
             if is_static:
-                cur_static += 1
-                if cur_static > max_static:
-                    max_static = cur_static
+                cur_static_frames += 1
+                if cur_static_frames > max_static_frames:
+                    max_static_frames = cur_static_frames
             else:
-                cur_static = 0
+                cur_static_frames = 0
             active_flags.append(not is_static)
         prev_frame = chunk
 
@@ -183,29 +246,19 @@ def analyze_motion_and_loops(video_path: Path, duration_sec: float) -> dict[str,
         raise RuntimeError(f"프레임 스캔 실패: {stderr_bytes.decode('utf-8', errors='replace')}")
 
     total_frames = len(hashes)
-    seen_seq: dict[tuple[int, int, int, int], int] = {}
-    repeated_indices: set[int] = set()
+    band_buckets: list[dict[int, list[int]]] = [{}, {}, {}, {}]
+    repeated_frames = 0
 
-    for idx in range(3, total_frames):
-        if not (
-            active_flags[idx - 3]
-            and active_flags[idx - 2]
-            and active_flags[idx - 1]
-            and active_flags[idx]
-        ):
-            continue
-        seq = (hashes[idx - 3], hashes[idx - 2], hashes[idx - 1], hashes[idx])
-        first_idx = seen_seq.get(seq)
-        if first_idx is None:
-            seen_seq[seq] = idx
-        elif idx - first_idx >= 8:
-            repeated_indices.add(idx)
+    for idx in range(REPEAT_WIN_FRAMES - 1, total_frames):
+        if is_clip_repeat(idx, hashes, active_flags, band_buckets):
+            repeated_frames += 1
 
-    loop_pct = round((len(repeated_indices) / float(total_frames)) * 100.0, 2) if total_frames else 0.0
+    loop_pct = round((repeated_frames / float(total_frames)) * 100.0, 2) if total_frames else 0.0
     return {
+        "scan_fps": SCAN_FPS,
         "sampled_frames": total_frames,
-        "max_static_sec": float(max_static),
-        "repeated_sec": len(repeated_indices),
+        "max_static_sec": round(max_static_frames / float(SCAN_FPS), 1),
+        "repeated_sec": round(repeated_frames / float(SCAN_FPS), 1),
         "loop_pct": loop_pct,
     }
 
@@ -230,8 +283,7 @@ def build_contact_sheet(
     is_vertical = height > width
     tile_w = 270 if is_vertical else 480
     tile_h = 480 if is_vertical else 270
-    font_path = "C\\:/Windows/Fonts/malgunbd.ttf"
-    has_font = Path(r"C:\Windows\Fonts\malgunbd.ttf").exists()
+    font_escaped = find_system_font()
 
     cmd: list[str] = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
     filter_parts: list[str] = []
@@ -246,9 +298,9 @@ def build_contact_sheet(
             f"[{idx}:v]scale={tile_w}:{tile_h}:force_original_aspect_ratio=decrease,"
             f"pad={tile_w}:{tile_h}:(ow-iw)/2:(oh-ih)/2:black"
         )
-        if has_font:
+        if font_escaped:
             vf += (
-                f",drawtext=fontfile='{font_path}':text='{format_ts(ts)}'"
+                f",drawtext=fontfile='{font_escaped}':text='{format_ts(ts)}'"
                 f":x=10:y=10:fontsize=20:fontcolor=white:box=1:boxcolor=black@0.65:boxborderw=4"
             )
         vf += f"[v{idx}]"
@@ -272,14 +324,15 @@ def evaluate_gate(
     motion: dict[str, Any],
     args: argparse.Namespace,
     max_static_limit: float,
+    min_bitrate_limit: float,
 ) -> list[str]:
     """5중 물리 게이트 실패 사유 목록을 반환한다(빈 리스트면 PASS)."""
     failures: list[str] = []
     if not meta["has_video"] or meta["width"] <= 0 or meta["height"] <= 0:
         failures.append("비디오 스트림 없음 또는 해상도 0")
-    if meta["video_bitrate_kbps"] < args.min_bitrate_kbps:
+    if meta["video_bitrate_kbps"] < min_bitrate_limit:
         failures.append(
-            f"비디오 비트레이트 미달({meta['video_bitrate_kbps']}kbps < {args.min_bitrate_kbps}kbps)"
+            f"비디오 비트레이트 미달({meta['video_bitrate_kbps']}kbps < {min_bitrate_limit}kbps)"
         )
     if not meta["has_audio"] or meta["audio_duration_sec"] <= 0:
         failures.append("오디오 스트림 없음")
@@ -306,7 +359,7 @@ def evaluate_gate(
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="AGY 공용 영상 5중 물리 검문소")
+    parser = argparse.ArgumentParser(description="AGY 공용 영상 5중 물리 검문소 v2")
     parser.add_argument("video_path", help="검수할 영상 파일 경로")
     parser.add_argument(
         "--mode",
@@ -316,7 +369,7 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--max-static-sec", type=float, default=None, help="연속 정지화면 허용 상한(초)")
     parser.add_argument("--max-loop-pct", type=float, default=1.0, help="동일 클립 재탕 비율 상한(%%)")
-    parser.add_argument("--min-bitrate-kbps", type=float, default=800.0, help="최소 비디오 비트레이트(kbps)")
+    parser.add_argument("--min-bitrate-kbps", type=float, default=None, help="최소 비디오 비트레이트(kbps)")
     parser.add_argument("--lufs-min", type=float, default=-24.0, help="허용 최소 음량(LUFS)")
     parser.add_argument("--lufs-max", type=float, default=-8.0, help="허용 최대 음량(LUFS)")
     parser.add_argument("--grid-out", default="", help="16분할 연락시트 JPG 저장 경로")
@@ -333,6 +386,9 @@ def main() -> int:
 
     max_static_limit = (
         args.max_static_sec if args.max_static_sec is not None else DEFAULT_MAX_STATIC[args.mode]
+    )
+    min_bitrate_limit = (
+        args.min_bitrate_kbps if args.min_bitrate_kbps is not None else DEFAULT_MIN_BITRATE[args.mode]
     )
     grid_out = (
         Path(args.grid_out).resolve()
@@ -351,9 +407,10 @@ def main() -> int:
     grid_path = build_contact_sheet(
         video_path, meta["duration_sec"], meta["width"], meta["height"], grid_out
     )
-    failures = evaluate_gate(meta, lufs, blacks, motion, args, max_static_limit)
+    failures = evaluate_gate(meta, lufs, blacks, motion, args, max_static_limit, min_bitrate_limit)
 
     report = {
+        "gate_version": "v2",
         "video_path": str(video_path),
         "mode": args.mode,
         "all_pass": len(failures) == 0,
@@ -365,7 +422,7 @@ def main() -> int:
         "thresholds": {
             "max_static_sec": max_static_limit,
             "max_loop_pct": args.max_loop_pct,
-            "min_bitrate_kbps": args.min_bitrate_kbps,
+            "min_bitrate_kbps": min_bitrate_limit,
             "lufs_range": [args.lufs_min, args.lufs_max],
         },
         "contact_sheet": str(grid_path),
