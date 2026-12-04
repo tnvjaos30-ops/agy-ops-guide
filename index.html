@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AGY 총괄·실무 분리 &amp; 에이스 AI 운영 가이드</title>
+  <meta name="description" content="AGY를 총괄 감시자 1창 + 에이스 실무창 조직으로 세팅하고, 물리 검문소(video_gate.py) Exit 0 통과본만 출격시키는 6단계 실전 가이드" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="AGY 총괄·실무 분리 &amp; 에이스 AI 운영 가이드" />
+  <meta property="og:description" content="1~6단계 원클릭 복붙 프롬프트 · 총괄 100점 채점표 · 공용 영상 물리 검문소(video_gate.py) 무료 다운로드" />
+  <meta property="og:url" content="https://tnvjaos30-ops.github.io/agy-ops-guide/" />
+  <style>
+    @font-face {
+      font-family: 'Paperlogy';
+      src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-4Regular.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Paperlogy';
+      src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-6SemiBold.woff2') format('woff2');
+      font-weight: 600;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Paperlogy';
+      src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-7Bold.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Paperlogy';
+      src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-8ExtraBold.woff2') format('woff2');
+      font-weight: 800;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --bg: #f3f7ff;
+      --surface: #ffffff;
+      --surface-soft: #eef4ff;
+      --border: #d5e3ff;
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --primary-light: #dbeafe;
+      --text: #0f172a;
+      --muted: #475569;
+      --ok-bg: #ecfdf5;
+      --ok-fg: #047857;
+      --warn-bg: #fff7ed;
+      --warn-fg: #c2410c;
+      --shadow: 0 10px 28px rgba(29, 78, 216, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 64px;
+      background: linear-gradient(180deg, #eaf2ff 0%, var(--bg) 280px);
+      color: var(--text);
+      font-family: 'Paperlogy', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1160px; margin: 0 auto; }
+
+    .hero {
+      background: linear-gradient(135deg, #1d4ed8 0%, #0284c7 100%);
+      color: #fff;
+      border-radius: 20px;
+      padding: 28px 30px;
+      box-shadow: 0 14px 36px rgba(29, 78, 216, 0.22);
+      margin-bottom: 22px;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 27px; font-weight: 800; letter-spacing: -0.02em; }
+    .hero p { margin: 0 0 16px; font-size: 15px; opacity: 0.95; }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .dl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      color: var(--primary-dark);
+      text-decoration: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+      transition: transform 0.12s ease;
+    }
+    .dl-btn:hover { transform: translateY(-1px); }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+    }
+    .card h3 { margin: 0 0 10px; font-size: 17px; font-weight: 700; color: var(--primary-dark); }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 0;
+      border-bottom: 1px dashed #e2e8f0;
+      font-size: 14px;
+    }
+    .stat-row:last-child { border-bottom: none; }
+    .pill {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .pill-ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .pill-warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .pill-blue { background: var(--primary-light); color: var(--primary-dark); }
+
+    .section-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin: 28px 0 12px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .section-title span.tag {
+      background: var(--primary);
+      color: #fff;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 4px 14px rgba(29, 78, 216, 0.25);
+    }
+
+    .prompt-panel { display: none; }
+    .prompt-panel.active { display: block; }
+    .prompt-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .prompt-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .prompt-head h4 { margin: 0 0 4px; font-size: 17.5px; color: var(--primary-dark); }
+    .prompt-head p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+    .copy-btn {
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+    .copy-btn:hover { background: var(--primary-dark); }
+    .copy-btn.copied { background: #059669; }
+
+    pre.prompt-box {
+      margin: 0;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+      font-family: 'Consolas', 'D2Coding', monospace;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: #0f172a;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+      margin-top: 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-soft);
+      color: var(--primary-dark);
+      font-weight: 700;
+    }
+    .cmd-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      margin-bottom: 10px;
+    }
+    .cmd-row code {
+      font-family: 'Consolas', 'D2Coding', monospace;
+      font-size: 12.5px;
+      color: var(--primary-dark);
+      word-break: break-all;
+    }
+    .footer-note {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    @media (max-width: 640px) {
+      .hero { padding: 22px 18px; }
+      .hero h1 { font-size: 22px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="hero-badge">AGY OPS PLAYBOOK · 총괄·실무 분리 &amp; 에이스 AI 운영 키트</div>
+      <h1>총괄 감시자 1창 + 에이스 실무창 실전 세팅 가이드</h1>
+      <p>창 하나에 기획·렌더·업로드를 몰아주다 꼬이는 구조를 버리고, <strong>면접으로 뽑은 총괄창(감시·채점)</strong>과 <strong>에이스 실무창</strong>을 분리해 <code>video_gate.py Exit 0</code> 통과본만 출격시키는 표준 절차입니다.</p>
+      <div class="hero-actions">
+        <a class="dl-btn" href="./video_gate.py" download="video_gate.py">⬇ 공용 물리 검문소 video_gate.py 다운로드</a>
+      </div>
+    </header>
+
+    <section class="grid-3">
+      <div class="card">
+        <h3>1. 최소 편제 조직 구조</h3>
+        <div class="stat-row"><span>총괄창 (BOSS-01)</span><span class="pill pill-blue">감시·채점·배분 전용</span></div>
+        <div class="stat-row"><span>실무창 1 (ACE-LONG)</span><span class="pill pill-ok">롱폼·대본·렌더</span></div>
+        <div class="stat-row"><span>확장 창 (병목 시 분리)</span><span class="pill pill-blue">쇼츠 / 업로드·V2</span></div>
+        <div class="stat-row"><span>모델 권장 / 주의</span><span class="pill pill-warn">네온 미디엄 / Flash Low 주의</span></div>
+      </div>
+
+      <div class="card">
+        <h3>2. 공용 물리 검문소 (5중 차단)</h3>
+        <div class="stat-row"><span>비트레이트·A/V 싱크</span><span class="pill pill-ok">&ge;800kbps · &le;0.15s</span></div>
+        <div class="stat-row"><span>오디오 통합 음량</span><span class="pill pill-ok">ebur128 (-24~-8 LUFS)</span></div>
+        <div class="stat-row"><span>블랙·정지화면 방치</span><span class="pill pill-ok">암전 0건 · 정지 &le;9.5s</span></div>
+        <div class="stat-row"><span>동일 클립 루프·시트</span><span class="pill pill-blue">재탕 &le;1.0% · 16분할 JPG</span></div>
+      </div>
+
+      <div class="card">
+        <h3>3. 컨디션 &amp; 수익 루틴</h3>
+        <div class="stat-row"><span>실무창 컨디션 관리</span><span class="pill pill-ok">매일 아침 /compact 1회</span></div>
+        <div class="stat-row"><span>총괄창 컨디션 관리</span><span class="pill pill-blue">하루 2~5회 /compact</span></div>
+        <div class="stat-row"><span>오전 V2 심폐소생</span><span class="pill pill-warn">24h 저조 영상 제목·썸네일 교체</span></div>
+        <div class="stat-row"><span>세션 재부팅 복구</span><span class="pill pill-ok">기존 총괄·에이스 이어 부르기</span></div>
+      </div>
+    </section>
+
+    <h2 class="section-title"><span class="tag">STEP 1 ~ 6</span> 원클릭 복붙 프롬프트 (자기 작업 폴더에서 순서대로 실행)</h2>
+
+    <div class="tabs" id="stepTabs">
+      <button class="tab-btn active" data-tab="s1">1단계 · 3창 총괄 면접</button>
+      <button class="tab-btn" data-tab="s2">2단계 · 교차 심문 &amp; 임명</button>
+      <button class="tab-btn" data-tab="s3">3단계 · 신입 에이스 면접</button>
+      <button class="tab-btn" data-tab="s4">4단계 · 총괄 영구 지침</button>
+      <button class="tab-btn" data-tab="s5">5단계 · 데일리 /compact · V2</button>
+      <button class="tab-btn" data-tab="s6">6단계 · 채널5단계 · 소재비율</button>
+    </div>
+
+    <div id="stepPanels">
+      <div class="prompt-panel active" id="s1">
+        <div class="prompt-card">
+          <div class="prompt-head">
+            <div>
+              <h4>1단계: 상위 작업 루트에서 AGY 3창 동시 오픈 + 성과 서열 분석</h4>
+              <p>채널별 하위 폴더가 아니라 전체 프로젝트가 보이는 상위 루트에서 창 3개를 열고 아래 문구를 똑같이 넣으세요.</p>
+            </div>
+            <button class="copy-btn" data-copy="p-s1">프롬프트 복사</button>
+          </div>
+          <pre class="prompt-box" id="p-s1">지금 이 루트 폴더 아래에 있는 내 모든 채널 폴더, 지침/규칙 문서, 최근 제작 영상, 성과/업로드 기록을 싹 다 긁어와서 분석해.
+1) 현재 내가 굴리는 채널·프로젝트 목록과 각각의 진행 상태·병목을 정리해.
+2) 최근 결과물과 작업 방식을 기준으로 S+ ~ D 티어 서열을 냉정하게 나눠서 보고해.
+3) 지금 내 파이프라인에서 가장 돈과 시간을 잡아먹는 약점 3가지를 근거와 함께 짚어줘.</pre>
+        </div>
+      </div>
+
+      <div class="prompt-panel" id="s2">
+        <div class="prompt-card">
+          <div class="prompt-head">
+            <div>
+              <h4>2단계: 3개 창 답변 교차 심문 → 가장 똘똘한 창을 ‘총괄(BOSS-01)’로 임명</h4>
+              <p>서로의 분석 결과를 붙여 넣고 왜 누락이 생겼는지 물으면, 맥락을 가장 정확히 쥔 감시자 적임자가 갈립니다.</p>
+            </div>
+            <button class="copy-btn" data-copy="p-s2">프롬프트 복사</button>
+          </div>
+          <pre class="prompt-box" id="p-s2">아래는 다른 창(A, B)의 분석 결과다.
+[A창 답변 요약 붙여넣기]
+[B창 답변 요약 붙여넣기]
+
+너와 비교했을 때 왜 저쪽은 특정 채널/데이터를 누락했는지, 너는 왜 포함했는지 설명해.
+그리고 1, 2, 3번 답변 수준을 냉정하게 비교해서 누가 제일 똘똘하고 '총괄 감시자(PM)' 자격이 있는지 이유와 함께 판정해.</pre>
+        </div>
+      </div>
+
+      <div class="prompt-panel" id="s3">
+        <div class="prompt-card">
+          <div class="prompt-head">
+            <div>
+              <h4>3단계: 신입 2창(4, 5번) 추가 + 총괄이 직접 면접·블라인드 칼카피·눈검사 출제</h4>
+              <p>총괄창이 출제한 테스트를 후보 창들에 돌려 ① 가만히 있는 창 ② 거짓말 창 ③ 해결 창 ④ 업그레이드 에이스를 가려냅니다.</p>
+            </div>
+            <button class="copy-btn" data-copy="p-s3">프롬프트 복사</button>
+          </div>
+          <pre class="prompt-box" id="p-s3">너는 이제 이 작업실의 총괄 PM(BOSS-01)이다.
+앞으로 1, 2, 4, 5번 실무 후보 창 중에 진짜 에이스만 뽑아서 롱폼·쇼츠·업로드를 맡기려고 한다.
+아래 4가지를 검증할 수 있는 '면접 + 실전 테스트 문구'를 만들어줘.
+1) 블라인드 칼카피 테스트 (터진 레퍼런스 1개를 주고 말대본·구조를 얼마나 정확히 복제하는지)
+2) 눈검사 테스트 (썸네일/16분할 시트를 주고 대충 넘기는지, 픽셀·자막·오탈자 결함을 진짜 잡아내는지)
+3) 규칙 준수 테스트 (정지화면 남발·화면 떨림 금지, 구어 숫자 정규화, 코드 안전성 준수 여부)
+4) 창 간 소통 속도·정확도 테스트
+
+문구를 주면 내가 각 창에 돌린 뒤 답변을 넘길 테니,
+① 모르면 가만히 있는 놈 / ② 거짓말 치는 놈 / ③ 찾아서 해결하는 놈 / ④ 업그레이드 센스까지 발휘하는 에이스
+4부류로 판별해서 100점 채점표와 보직 배치표를 뽑아줘.</pre>
+        </div>
+      </div>
+
+      <div class="prompt-panel" id="s4">
+        <div class="prompt-card">
+          <div class="prompt-head">
+            <div>
+              <h4>4단계: 총괄창(BOSS-01) 영구 운영 규칙 박제 + 재부팅 복귀 선언</h4>
+              <p>총괄창은 직접 코딩·렌더 실무를 하지 않고, 오직 배분과 <code>video_gate.py Exit 0</code> + 100점 채점만 수행합니다.</p>
+            </div>
+            <button class="copy-btn" data-copy="p-s4">프롬프트 복사</button>
+          </div>
+          <pre class="prompt-box" id="p-s4">[총괄 PM(BOSS-01) 영구 운영 지침]
+1. 너는 직접 코딩·렌더·크롤링·업로드 실무를 절대 하지 않는다. 오직 방향 정리 → 실무창 작업 배분 → 검수(100점 채점) → 반려/승인만 수행한다.
+2. 모든 영상 납품 전에는 반드시 공용 물리 검문소 통과 결과(Exit 0)와 16분할 연락시트 육안 검수 확인을 요구한다:
+   python video_gate.py "&lt;영상경로&gt;" --mode &lt;longform|shorts|lecture&gt;
+   - Exit 0 미통과·정지화면 초과·동일 클립 루프 1% 초과·블랙프레임 감지 시 사유를 적어 즉시 반려한다.
+3. 총괄 채점 100점 기준(90점 이상만 승인):
+   - 말대본 후킹·리듬·출처(20점) / 무루프·화질·컷호흡(25점) / 오디오·LUFS·자막 가독성(20점) / 썸네일 임팩트·첫3초 직결(25점) / 규칙 준수·오류 0(10점)
+4. 재부팅이나 새 세션으로 재시작되더라도 내가 "총괄 BOSS-01 복귀해"라고 부르면 이 지침과 최근 기록을 기준으로 즉시 감시자 포지션을 이어받는다.
+5. 보고할 때는 결론 1줄 먼저, 쉬운 한국어로 보고한다.</pre>
+        </div>
+      </div>
+
+      <div class="prompt-panel" id="s5">
+        <div class="prompt-card">
+          <div class="prompt-head">
+            <div>
+              <h4>5단계: 데일리 컨디션 루틴(<code>/compact</code>) + 오전 24시간 V2 심폐소생 점검</h4>
+              <p>제작창은 매일 아침 <code>/compact</code> 1회, 총괄창은 하루 2~5회 <code>/compact</code>로 가볍게 유지하고 저조한 영상만 핀셋 교체합니다.</p>
+            </div>
+            <button class="copy-btn" data-copy="p-s5">프롬프트 복사</button>
+          </div>
+          <pre class="prompt-box" id="p-s5">[오전 24시간 V2 심폐소생 점검 지시 — 총괄 BOSS-01 전용]
+어제~48시간 전 사이 업로드된 전체 채널 영상을 확인해서,
+1) 초기 클릭률(CTR) 또는 24시간 조회수가 채널 평균 대비 50% 이하로 처진 영상만 핀셋으로 추려내.
+2) 각 영상에 대해 '구어체 후킹 제목 3안'과 '가독성·대비를 키운 V2 썸네일 카피 2안'을 제안해.
+3) 내 승인 나면 바로 실무창에 V2 교체 작업을 배정해.
+(작업 끝난 뒤에는 판단력 유지를 위해 /compact 실행 잊지 마.)</pre>
+        </div>
+      </div>
+
+      <div class="prompt-panel" id="s6">
+        <div class="prompt-card">
+          <div class="prompt-head">
+            <div>
+              <h4>6단계: 채널 5단계 분류 · 소재 황금 비율 · 2~3인 티키타카 해설 지시</h4>
+              <p>채널 상태별로 화력을 다르게 배분하고, 여러 보이스가 주고받는 티키타카 해설 포맷으로 차별화합니다.</p>
+            </div>
+            <button class="copy-btn" data-copy="p-s6">프롬프트 복사</button>
+          </div>
+          <pre class="prompt-box" id="p-s6">[채널 5단계 &amp; 소재 비율 기획 지시 — 총괄 BOSS-01 전용]
+전체 채널을 아래 5단계로 분류해서 이번 주 제작 물량과 소재 비율을 짜와.
+- 5단계: ① 죽은 채널(심폐소생 테스트) ② 신규 채널(시드 투하) ③ 가열 시작(포맷 연타) ④ 가열 활성화(예약·커머스 연동) ⑤ 수창 채널(다국어·수익 극대화)
+- 소재 황금 비율: 버프 이동 소재 50% + 초초신선·해외 빈집 소재 20~30% + 에버그린 검색형 20%
+- 저작권 방어: 역신고·해명이 가능한 오픈 4K 실사·공공 데이터·자체 모션 도해만 허용
+- 차별화 테스트 1편: 1인 내레이션 대신 2~3인 야구 중계식 티키타카 해설 보이스 포맷으로 롱폼 기획안 1개 뽑아줘.</pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <h3>총괄 PM(BOSS-01) 100점 채점표 (90점 이상 승인)</h3>
+        <table>
+          <thead>
+            <tr><th>검수 영역</th><th>배점</th><th>핵심 합격 기준 (미달 시 즉시 반려)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>1. 말대본·출처</strong></td><td>20점</td><td>0~15초 설명문 금지 · 말맛 구어체 · 1차 공식 출처</td></tr>
+            <tr><td><strong>2. 무루프·화질</strong></td><td>25점</td><td><code>video_gate.py</code> loop &le; 1.0% · static &le; 9.5s · 16분할 시트 통과</td></tr>
+            <tr><td><strong>3. 오디오·자막</strong></td><td>20점</td><td>LUFS 적정(-24~-8) · A/V 싱크 &le; 0.15s · 대형 가독 자막</td></tr>
+            <tr><td><strong>4. 썸네일·첫3초</strong></td><td>25점</td><td>1~2줄 압도적 덩치 · 투톤 대비 · 첫 0~3초 썸네일 직결</td></tr>
+            <tr><td><strong>5. 규칙·무결성</strong></td><td>10점</td><td>화면 떨림(zoompan) 0건 · 구어 숫자 정규화 · 실행 오류 0건</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h3><code>video_gate.py</code> 실행 명령 (FFmpeg 설치 환경)</h3>
+        <div class="cmd-row">
+          <code id="cmd-long">python video_gate.py "&lt;영상경로.mp4&gt;" --mode longform</code>
+          <button class="copy-btn" data-copy="cmd-long">복사</button>
+        </div>
+        <div class="cmd-row">
+          <code id="cmd-shorts">python video_gate.py "&lt;쇼츠경로.mp4&gt;" --mode shorts</code>
+          <button class="copy-btn" data-copy="cmd-shorts">복사</button>
+        </div>
+        <div class="cmd-row">
+          <code id="cmd-lecture">python video_gate.py "&lt;강의형.mp4&gt;" --mode lecture --max-static-sec 120</code>
+          <button class="copy-btn" data-copy="cmd-lecture">복사</button>
+        </div>
+        <p style="margin: 8px 0 0; font-size: 13px; color: var(--muted);">
+          실행 시 영상 옆에 <code>*_qa_16grid.jpg</code>(16분할 연락시트)와 <code>*_gate_report.json</code>이 자동 생성되며, 모든 기준 통과 시에만 <code>Exit 0</code>을 반환합니다.
+        </p>
+      </section>
+    </div>
+
+    <footer class="footer-note">
+      AGY Ops Playbook · 누구나 자기 작업 폴더에 복사해 바로 쓸 수 있는 공개 범용 버전
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const tabButtons = document.querySelectorAll('#stepTabs .tab-btn');
+      const panels = document.querySelectorAll('#stepPanels .prompt-panel');
+      tabButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const targetId = btn.getAttribute('data-tab');
+          tabButtons.forEach(function (b) { b.classList.remove('active'); });
+          panels.forEach(function (p) { p.classList.remove('active'); });
+          btn.classList.add('active');
+          const targetPanel = document.getElementById(targetId);
+          if (targetPanel) targetPanel.classList.add('active');
+        });
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } finally {
+          document.body.removeChild(ta);
+        }
+        return ok;
+      }
+
+      function selectElementText(el) {
+        const sel = window.getSelection();
+        if (!sel) return;
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+
+      document.querySelectorAll('.copy-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const id = btn.getAttribute('data-copy');
+          const el = document.getElementById(id);
+          if (!el) return;
+          const text = el.textContent || '';
+          const orig = btn.textContent;
+          const markCopied = function (ok) {
+            if (!ok) selectElementText(el);
+            btn.textContent = ok ? '복사 완료 ✓' : '선택됨 (Ctrl+C)';
+            if (ok) btn.classList.add('copied');
+            setTimeout(function () {
+              btn.textContent = orig;
+              btn.classList.remove('copied');
+            }, 1600);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+              markCopied(true);
+            }).catch(function () {
+              markCopied(fallbackCopy(text));
+            });
+          } else {
+            markCopied(fallbackCopy(text));
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
