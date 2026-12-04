@@ -282,6 +282,24 @@
       font-size: 13px;
       color: var(--muted);
     }
+    .oneshot-card {
+      background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
+      border: 2px solid #2563eb;
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.14);
+      margin-bottom: 22px;
+    }
+    .oneshot-badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1e3a8a;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
     @media (max-width: 640px) {
       .hero { padding: 22px 18px; }
       .hero h1 { font-size: 22px; }
@@ -296,9 +314,26 @@
       <h1>총괄 감시자 1창 + 에이스 실무창 실전 세팅 가이드 (v2)</h1>
       <p>창 하나에 기획·렌더·업로드를 몰아주다 꼬이는 구조를 버리고, <strong>면접으로 뽑은 총괄창(감시·채점)</strong>과 <strong>에이스 실무창</strong>을 분리해 <code>video_gate.py v2 Exit 0</code> 통과본만 출격시키는 표준 절차입니다.</p>
       <div class="hero-actions">
+        <a class="dl-btn" href="#oneshot-box">⚡ AI 1분 원샷 자동 세팅</a>
         <a class="dl-btn" href="./video_gate.py" download="video_gate.py">⬇ 공용 물리 검문소 video_gate.py v2 다운로드</a>
       </div>
     </header>
+
+    <section class="oneshot-card" id="oneshot-box">
+      <div class="prompt-head">
+        <div>
+          <span class="oneshot-badge">컴맹·초보자용 · 1분 자동 세팅</span>
+          <h4>⚡ AI에게 이 한 줄만 던지면 <code>video_gate.py</code> · 상태함 · 채널 분석까지 한 방에 세팅</h4>
+          <p>자기 작업 폴더에서 AGY 또는 클로드 코드를 열고 아래 문구를 복사해서 그대로 붙여 넣으세요.</p>
+        </div>
+        <button class="copy-btn" data-copy="p-oneshot">AI 원샷 세팅 문구 복사</button>
+      </div>
+      <pre class="prompt-box" id="p-oneshot">https://tnvjaos30-ops.github.io/agy-ops-guide/ 내용을 읽고, 내 현재 작업 폴더에 아래 4가지를 한 번에 자동 세팅해줘.
+1) https://tnvjaos30-ops.github.io/agy-ops-guide/video_gate.py 를 내려받아 ops_hq/video_gate.py 에 저장하고, ffmpeg·ffprobe 설치 여부와 동작을 점검해(폴더에 mp4가 있으면 1편 테스트 실행).
+2) ops_hq/hq_state/ 폴더를 만들고 BOSS_01_CHARTER.md(총괄 헌장), CHANNEL_BOARD.md(채널 5단계 현황판), TASK_QUEUE.md(배정·검수 큐) 3개 파일을 내 환경에 맞게 생성해.
+3) 현재 작업 폴더의 기존 채널·영상·규칙을 스캔해 CHANNEL_BOARD.md 초안을 채우고 S+~D 티어 약점 3가지를 진단해.
+4) 세팅 완료 후 내가 직접 해야 할 다음 단계(AGY 창 분리·면접·/compact 입력)만 쉬운 한국어로 3줄 요약해줘.</pre>
+    </section>
 
     <section class="grid-3">
       <div class="card">
