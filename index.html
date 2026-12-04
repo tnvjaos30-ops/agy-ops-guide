@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AGY 총괄·실무 분리 &amp; 에이스 AI 운영 가이드 (v2)</title>
-  <meta name="description" content="AGY를 감시·채점 전용 총괄창(BOSS-01) + 에이스 실무창으로 분리하고, video_gate.py v2 Exit 0 통과본만 출격시키는 6단계 실전 가이드" />
+  <title>AGY 총괄·실무 분리 &amp; 에이스 AI 운영 가이드 (v3)</title>
+  <meta name="description" content="AGY 총괄 감시자 1창 + 에이스 실무창 조직, video_gate.py v3(2.5M/4M+·전체정지율<20%), NVENC BelowNormal 렉방지, 스팸 4잠금까지 포함한 실전 가이드" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="AGY 총괄·실무 분리 &amp; 에이스 AI 운영 가이드 (v2)" />
-  <meta property="og:description" content="1~6단계 원클릭 복붙 프롬프트 · 파일 기반 복귀 규칙 · 자막제외 무루프 물리 검문소(video_gate.py v2) 무료 다운로드" />
+  <meta property="og:title" content="AGY 총괄·실무 분리 &amp; 에이스 AI 운영 가이드 (v3)" />
+  <meta property="og:description" content="1분 AI 원샷 자동 세팅 · 1~6단계 프롬프트 · 스팸 4잠금 · video_gate.py v3 무료 다운로드" />
   <meta property="og:url" content="https://tnvjaos30-ops.github.io/agy-ops-guide/" />
   <style>
     @font-face {
@@ -104,6 +104,25 @@
     }
     .dl-btn:hover { transform: translateY(-1px); }
 
+    .oneshot-card {
+      background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
+      border: 2px solid #2563eb;
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.14);
+      margin-bottom: 22px;
+    }
+    .oneshot-badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1e3a8a;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
     .grid-3 {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -159,12 +178,7 @@
       font-weight: 700;
     }
 
-    .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
     .tab-btn {
       border: 1px solid var(--border);
       background: var(--surface);
@@ -282,24 +296,6 @@
       font-size: 13px;
       color: var(--muted);
     }
-    .oneshot-card {
-      background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
-      border: 2px solid #2563eb;
-      border-radius: 18px;
-      padding: 20px 22px;
-      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.14);
-      margin-bottom: 22px;
-    }
-    .oneshot-badge {
-      display: inline-block;
-      background: #dbeafe;
-      color: #1e3a8a;
-      font-size: 12px;
-      font-weight: 800;
-      padding: 3px 10px;
-      border-radius: 999px;
-      margin-bottom: 6px;
-    }
     @media (max-width: 640px) {
       .hero { padding: 22px 18px; }
       .hero h1 { font-size: 22px; }
@@ -310,12 +306,12 @@
 <body>
   <div class="wrap">
     <header class="hero">
-      <div class="hero-badge">AGY OPS PLAYBOOK v2 · 총괄·실무 분리 &amp; 자막제외 물리 게이트</div>
-      <h1>총괄 감시자 1창 + 에이스 실무창 실전 세팅 가이드 (v2)</h1>
-      <p>창 하나에 기획·렌더·업로드를 몰아주다 꼬이는 구조를 버리고, <strong>면접으로 뽑은 총괄창(감시·채점)</strong>과 <strong>에이스 실무창</strong>을 분리해 <code>video_gate.py v2 Exit 0</code> 통과본만 출격시키는 표준 절차입니다.</p>
+      <div class="hero-badge">AGY OPS PLAYBOOK v3 · 2.5M/4M+ · 전체정지율 &lt;20% · NVENC BelowNormal · 스팸 4잠금</div>
+      <h1>총괄 감시자 1창 + 에이스 실무창 실전 세팅 가이드 (v3)</h1>
+      <p>창 하나에 기획·렌더·업로드를 몰아주다 꼬이는 구조를 버리고, <strong>총괄창(감시·채점)</strong>과 <strong>에이스 실무창</strong>을 분리해 <code>video_gate.py v3 Exit 0</code> + <strong>스팸 4잠금</strong> + <strong>PC 렉 0% 인코딩</strong> 통과본만 출격시키는 표준 절차입니다.</p>
       <div class="hero-actions">
         <a class="dl-btn" href="#oneshot-box">⚡ AI 1분 원샷 자동 세팅</a>
-        <a class="dl-btn" href="./video_gate.py" download="video_gate.py">⬇ 공용 물리 검문소 video_gate.py v2 다운로드</a>
+        <a class="dl-btn" href="./video_gate.py" download="video_gate.py">⬇ 공용 물리 검문소 video_gate.py v3 다운로드</a>
       </div>
     </header>
 
@@ -323,53 +319,53 @@
       <div class="prompt-head">
         <div>
           <span class="oneshot-badge">컴맹·초보자용 · 1분 자동 세팅</span>
-          <h4>⚡ AI에게 이 한 줄만 던지면 <code>video_gate.py</code> · 상태함 · 채널 분석까지 한 방에 세팅</h4>
+          <h4>⚡ AI에게 이 한 줄만 던지면 <code>video_gate.py v3</code> · 상태함 · 채널 분석까지 한 방에 세팅</h4>
           <p>자기 작업 폴더에서 AGY 또는 클로드 코드를 열고 아래 문구를 복사해서 그대로 붙여 넣으세요.</p>
         </div>
         <button class="copy-btn" data-copy="p-oneshot">AI 원샷 세팅 문구 복사</button>
       </div>
       <pre class="prompt-box" id="p-oneshot">https://tnvjaos30-ops.github.io/agy-ops-guide/ 내용을 읽고, 내 현재 작업 폴더에 아래 4가지를 한 번에 자동 세팅해줘.
 1) https://tnvjaos30-ops.github.io/agy-ops-guide/video_gate.py 를 내려받아 ops_hq/video_gate.py 에 저장하고, ffmpeg·ffprobe 설치 여부와 동작을 점검해(폴더에 mp4가 있으면 1편 테스트 실행).
-2) ops_hq/hq_state/ 폴더를 만들고 BOSS_01_CHARTER.md(총괄 헌장), CHANNEL_BOARD.md(채널 5단계 현황판), TASK_QUEUE.md(배정·검수 큐) 3개 파일을 내 환경에 맞게 생성해.
+2) ops_hq/hq_state/ 폴더를 만들고 BOSS_01_CHARTER.md(총괄 헌장: GPU NVENC 단독+BelowNormal 우선순위, 스팸 4잠금 포함), CHANNEL_BOARD.md(채널 5단계 현황판), TASK_QUEUE.md(배정·검수 큐) 3개 파일을 내 환경에 맞게 생성해.
 3) 현재 작업 폴더의 기존 채널·영상·규칙을 스캔해 CHANNEL_BOARD.md 초안을 채우고 S+~D 티어 약점 3가지를 진단해.
 4) 세팅 완료 후 내가 직접 해야 할 다음 단계(AGY 창 분리·면접·/compact 입력)만 쉬운 한국어로 3줄 요약해줘.</pre>
     </section>
 
     <section class="grid-3">
       <div class="card">
-        <h3>1. 최소 편제 · 창 간 소통 방식</h3>
-        <div class="stat-row"><span>총괄창 (BOSS-01)</span><span class="pill pill-blue">감시·채점·배분 전용</span></div>
-        <div class="stat-row"><span>실무창 1 (ACE-LONG)</span><span class="pill pill-ok">롱폼·대본·렌더</span></div>
+        <h3>1. 조직 · PC 렉 0% 인코딩 규칙</h3>
+        <div class="stat-row"><span>총괄창 / 실무창</span><span class="pill pill-blue">감시·채점 / 제작 분리</span></div>
         <div class="stat-row"><span>창 간 연결 3가지</span><span class="pill pill-blue">복붙 / TASK_QUEUE / 서브에이전트</span></div>
-        <div class="stat-row"><span>모델 권장 / 주의</span><span class="pill pill-warn">네온 미디엄 / Flash Low 주의</span></div>
+        <div class="stat-row"><span>멀티창 인코딩 방식</span><span class="pill pill-ok">GPU(NVENC) 단독</span></div>
+        <div class="stat-row"><span>FFmpeg 프로세스 우선순위</span><span class="pill pill-warn">BelowNormal / Idle 고정</span></div>
       </div>
 
       <div class="card">
-        <h3>2. `video_gate.py v2` 5중 차단</h3>
-        <div class="stat-row"><span>모드별 비트레이트</span><span class="pill pill-ok">롱폼 &ge;800 · 쇼츠 &ge;250kbps</span></div>
-        <div class="stat-row"><span>오디오 · A/V 싱크</span><span class="pill pill-ok">-24~-8 LUFS · &le;0.15s</span></div>
+        <h3>2. `video_gate.py v3` 6중 차단</h3>
+        <div class="stat-row"><span>v3 비트레이트 기준</span><span class="pill pill-blue">롱폼 2.5Mbps+ · 쇼츠 4Mbps+</span></div>
+        <div class="stat-row"><span>슬라이드쇼 이중 차단</span><span class="pill pill-ok">연속 &le;9.5s + 전체 정지율 &lt;20%</span></div>
         <div class="stat-row"><span>자막제외 무루프(2fps)</span><span class="pill pill-blue">본화면 75% LSH 재탕 &le;1.0%</span></div>
-        <div class="stat-row"><span>공용 16분할 시트</span><span class="pill pill-ok">Win·macOS·Linux 폰트 자동</span></div>
+        <div class="stat-row"><span>오디오·시트</span><span class="pill pill-ok">-24~-8 LUFS · Win/Mac/Linux</span></div>
       </div>
 
       <div class="card">
-        <h3>3. 컨디션 &amp; 파일 복귀 규칙</h3>
-        <div class="stat-row"><span>실무창 컨디션 (직접 입력)</span><span class="pill pill-ok">매일 아침 /compact 1회</span></div>
-        <div class="stat-row"><span>총괄창 컨디션 (직접 입력)</span><span class="pill pill-blue">하루 2~5회 /compact</span></div>
-        <div class="stat-row"><span>오전 V2 심폐소생</span><span class="pill pill-warn">24h 저조 영상 제목·썸네일 교체</span></div>
-        <div class="stat-row"><span>재부팅 복귀</span><span class="pill pill-ok">BOSS_01_CHARTER · TASK_QUEUE 읽기</span></div>
+        <h3>3. 채널 해지 방어 ‘스팸 4잠금’</h3>
+        <div class="stat-row"><span>① 외부 단축링크</span><span class="pill pill-ok">0% (절대 금지)</span></div>
+        <div class="stat-row"><span>② 소재 중복 금지</span><span class="pill pill-blue">1소재 1채널 고정</span></div>
+        <div class="stat-row"><span>③ 해시태그 제한</span><span class="pill pill-ok">3개 이하</span></div>
+        <div class="stat-row"><span>④ 발행량 방화벽</span><span class="pill pill-warn">1일 1편 장부 방화벽</span></div>
       </div>
     </section>
 
-    <h2 class="section-title"><span class="tag">STEP 1 ~ 6</span> 원클릭 복붙 프롬프트 v2 (자기 작업 폴더에서 순서대로 실행)</h2>
+    <h2 class="section-title"><span class="tag">STEP 1 ~ 6</span> 원클릭 복붙 프롬프트 v3 (자기 작업 폴더에서 순서대로 실행)</h2>
 
     <div class="tabs" id="stepTabs">
       <button class="tab-btn active" data-tab="s1">1단계 · 3창 총괄 면접</button>
       <button class="tab-btn" data-tab="s2">2단계 · 교차 심문 &amp; 임명</button>
       <button class="tab-btn" data-tab="s3">3단계 · 신입 에이스 면접</button>
-      <button class="tab-btn" data-tab="s4">4단계 · 파일 기반 복귀·지침</button>
+      <button class="tab-btn" data-tab="s4">4단계 · 복귀·NVENC·4잠금</button>
       <button class="tab-btn" data-tab="s5">5단계 · 직접 /compact · V2</button>
-      <button class="tab-btn" data-tab="s6">6단계 · 채널5단계 · 소재비율</button>
+      <button class="tab-btn" data-tab="s6">6단계 · 채널5단계 · 안전소스</button>
     </div>
 
     <div id="stepPanels">
@@ -412,7 +408,7 @@
           <div class="prompt-head">
             <div>
               <h4>3단계: 신입 2창(4, 5번) 추가 + 총괄이 직접 면접·블라인드 칼카피·눈검사 출제</h4>
-              <p>창 간 연결 방식(① 사람 복붙 중계 ② 공유 <code>TASK_QUEUE.md</code> 파일 통신 ③ AGY 서브에이전트 호출)을 정한 뒤 면접을 돌립니다.</p>
+              <p>NVENC+BelowNormal 우선순위, 스팸 4잠금, v3 게이트 준수 여부까지 테스트해 4부류를 가려냅니다.</p>
             </div>
             <button class="copy-btn" data-copy="p-s3">프롬프트 복사</button>
           </div>
@@ -423,7 +419,7 @@
 
 1) 블라인드 칼카피 테스트 (터진 레퍼런스 1개를 주고 말대본·구조를 얼마나 정확히 복제하는지)
 2) 눈검사 테스트 (썸네일/16분할 시트를 주고 대충 넘기는지, 픽셀·자막·오탈자 결함을 진짜 잡아내는지)
-3) 규칙 준수 테스트 (정지화면 남발·화면 떨림(zoompan) 방지, 구어 숫자 정규화(예: 1만→만), 코드 안전성 준수 여부)
+3) 규칙·안전 준수 테스트 (GPU NVENC+BelowNormal 우선순위, 스팸 4잠금, 화면 떨림(zoompan) 방지, 구어 숫자 정규화(1만→만), 코드 안전성 준수 여부)
 4) 창 간 지시문 이해·납품 보고 형식 준수 정확도 테스트
 
 문구를 주면 내가 각 창에 돌린 뒤 답변을 넘길 테니,
@@ -436,19 +432,20 @@
         <div class="prompt-card">
           <div class="prompt-head">
             <div>
-              <h4>4단계: 총괄창(BOSS-01) 영구 운영 규칙 &amp; 파일 기반 재부팅 복귀</h4>
+              <h4>4단계: 총괄창(BOSS-01) 영구 운영 규칙 · NVENC/BelowNormal · 스팸 4잠금</h4>
               <p>재부팅 후 새 창이 열려도 <code>BOSS_01_CHARTER.md</code>·<code>TASK_QUEUE.md</code>를 저장·재열람하게 만들어야 진짜 복귀가 됩니다.</p>
             </div>
             <button class="copy-btn" data-copy="p-s4">프롬프트 복사</button>
           </div>
-          <pre class="prompt-box" id="p-s4">[총괄 PM(BOSS-01) 영구 운영 지침]
+          <pre class="prompt-box" id="p-s4">[총괄 PM(BOSS-01) 영구 운영 지침 v3]
 먼저 작업 루트 안에 `BOSS_01_CHARTER.md`(이 헌장)와 `TASK_QUEUE.md`(배정·검수 표) 파일을 만들고 관리해.
 1. 너는 직접 코딩·렌더·크롤링·업로드 실무를 절대 하지 않는다. 오직 방향 정리 → 작업 배분(TASK_QUEUE.md 기록 또는 서브에이전트 호출) → 검수(100점 채점) → 반려/승인만 수행한다.
-2. 모든 영상 납품 전에는 반드시 공용 물리 검문소 v2 통과 결과(Exit 0)와 16분할 연락시트 육안 검수를 요구한다:
+2. 모든 영상 납품 전에는 반드시 공용 물리 검문소 v3 통과 결과(Exit 0)와 16분할 연락시트 육안 검수를 요구한다:
    python video_gate.py "&lt;영상경로&gt;" --mode &lt;longform|shorts|lecture&gt;
-   - Exit 0 미통과·정지화면 초과(9.5s)·본화면 동일 클립 재탕 1% 초과·블랙프레임 감지 시 사유를 적어 즉시 반려한다.
-3. 총괄 채점 100점 기준(90점 이상만 승인):
-   - 말대본 후킹·리듬·출처(20점) / 무루프·화질·컷호흡(25점) / 오디오·LUFS·자막 가독성(20점) / 썸네일 임팩트·첫3초 직결(25점) / 규칙 준수(화면 떨림 방지·구어 숫자 정규화)·오류 0(10점)
+   - v3 기준: 롱폼 2.5Mbps+ / 쇼츠 4Mbps+ / 연속 정지 &le;9.5s / 전체 정지율 &lt;20% / 본화면 재탕 &le;1.0% / 블랙프레임 0건.
+3. 인코딩·스팸 방어 절대 규칙:
+   - 멀티창 PC 렉 방지를 위해 모든 인코딩은 GPU(NVENC) 단독 + FFmpeg 프로세스 우선순위 BelowNormal/Idle로 실행한다.
+   - 채널 해지 방어 '스팸 4잠금'(외부 단축링크 0% · 1소재 1채널 · 해시태그 3개 이하 · 1일 1편 장부 방화벽) 위반 시 즉시 반려한다.
 4. 재부팅이나 새 세션으로 열리더라도 내가 "BOSS_01_CHARTER.md와 TASK_QUEUE.md 읽고 총괄 복귀해"라고 지시하면(또는 기존 세션을 다시 열면) 즉시 이전 기준과 작업 현황을 이어받는다.
 5. 보고할 때는 결론 1줄 먼저, 쉬운 한국어로 보고한다.</pre>
         </div>
@@ -469,7 +466,7 @@
           <pre class="prompt-box" id="p-s5">[오전 24시간 V2 심폐소생 점검 지시 — 총괄 BOSS-01 전용]
 어제~48시간 전 사이 업로드된 전체 채널 영상을 확인해서,
 1) 초기 클릭률(CTR) 또는 24시간 조회수가 채널 평균 대비 50% 이하로 처진 영상만 핀셋으로 추려내.
-2) 각 영상에 대해 '구어체 후킹 제목 3안'과 '가독성·대비를 키운 V2 썸네일 카피 2안'을 제안해.
+2) 각 영상에 대해 '구어체 후킹 제목 3안'과 '가독성·대비를 키운 V2 썸네일 카피 2안'을 제안해(스팸 4잠금: 해시태그 3개 이하·외부 단축링크 0% 준수).
 3) 내 승인 나면 TASK_QUEUE.md에 등록하고 실무창에 V2 교체 작업을 배정해.</pre>
         </div>
       </div>
@@ -478,8 +475,8 @@
         <div class="prompt-card">
           <div class="prompt-head">
             <div>
-              <h4>6단계: 채널 5단계 분류 · 소재 황금 비율 · 2~3인 티키타카 해설 지시</h4>
-              <p>채널 상태별로 화력을 다르게 배분하고, 여러 보이스가 주고받는 티키타카 해설 포맷으로 차별화합니다.</p>
+              <h4>6단계: 채널 5단계 분류 · 소재 황금 비율 · 저작권 안전 소스 사전 검증</h4>
+              <p>채널 상태별로 화력을 다르게 배분하고, 사전 검증된 안전 소스와 스팸 4잠금 준수를 강제합니다.</p>
             </div>
             <button class="copy-btn" data-copy="p-s6">프롬프트 복사</button>
           </div>
@@ -487,7 +484,7 @@
 전체 채널을 아래 5단계로 분류해서 이번 주 제작 물량과 소재 비율을 짜와.
 - 5단계: ① 죽은 채널(심폐소생 테스트) ② 신규 채널(시드 투하) ③ 가열 시작(포맷 연타) ④ 가열 활성화(예약·커머스 연동) ⑤ 수창(수익창출) 채널(다국어·수익 극대화)
 - 소재 황금 비율: 버프 이동(알고리즘 상승 흐름 타기) 소재 50% + 초초신선·해외 빈집 소재 20~30% + 에버그린 검색형 20%
-- 저작권 방어: 역신고·해명이 가능한 오픈 4K 실사·공공 데이터·자체 모션 도해만 허용
+- 저작권 안전 소스 사전 검증: 오픈 4K 실사·공공 데이터·자체 모션 도해 등 사전 검증된 안전 소스만 허용하며, 스팸 4잠금(1소재 1채널·1일 1편 장부 방화벽)을 엄수한다.
 - 차별화 테스트 1편: 1인 내레이션 대신 2~3인 야구 중계식 티키타카 해설 보이스 포맷으로 롱폼 기획안 1개 뽑아줘.</pre>
         </div>
       </div>
@@ -501,17 +498,17 @@
             <tr><th>검수 영역</th><th>배점</th><th>핵심 합격 기준 (미달 시 즉시 반려)</th></tr>
           </thead>
           <tbody>
-            <tr><td><strong>1. 말대본·출처</strong></td><td>20점</td><td>0~15초 설명문 금지 · 말맛 구어체 · 1차 공식 출처</td></tr>
-            <tr><td><strong>2. 무루프·화질</strong></td><td>25점</td><td><code>video_gate v2</code> 본화면 재탕 &le; 1.0% · static &le; 9.5s · 16분할 시트</td></tr>
-            <tr><td><strong>3. 오디오·자막</strong></td><td>20점</td><td>LUFS 적정(-24~-8) · A/V 싱크 &le; 0.15s · 대형 가독 자막</td></tr>
+            <tr><td><strong>1. 말대본·안전출처</strong></td><td>20점</td><td>0~15초 설명문 금지 · 구어체 · 저작권 안전 소스 사전 검증</td></tr>
+            <tr><td><strong>2. 무루프·화질·정지율</strong></td><td>25점</td><td><code>video_gate v3</code> 롱폼 2.5M/쇼츠 4M+ · 정지율 &lt;20% · 재탕 &le;1%</td></tr>
+            <tr><td><strong>3. 오디오·자막</strong></td><td>20점</td><td>LUFS 적정(-24~-8) · A/V 싱크 &le;0.15s · 대형 가독 자막</td></tr>
             <tr><td><strong>4. 썸네일·첫3초</strong></td><td>25점</td><td>1~2줄 압도적 덩치 · 투톤 대비 · 첫 0~3초 썸네일 직결</td></tr>
-            <tr><td><strong>5. 규칙·무결성</strong></td><td>10점</td><td>화면 떨림(zoompan) 방지 · 구어 숫자 정규화(1만&rarr;만) · 오류 0건</td></tr>
+            <tr><td><strong>5. 스팸4잠금·NVENC·규칙</strong></td><td>10점</td><td>스팸 4잠금 0위반 · NVENC+BelowNormal · zoompan 방지 · 1만&rarr;만</td></tr>
           </tbody>
         </table>
       </section>
 
       <section class="card">
-        <h3><code>video_gate.py v2</code> 실행 명령 (FFmpeg 설치 환경)</h3>
+        <h3><code>video_gate.py v3</code> 실행 명령 (FFmpeg 설치 환경)</h3>
         <div class="cmd-row">
           <code id="cmd-long">python video_gate.py "&lt;영상경로.mp4&gt;" --mode longform</code>
           <button class="copy-btn" data-copy="cmd-long">복사</button>
@@ -521,17 +518,17 @@
           <button class="copy-btn" data-copy="cmd-shorts">복사</button>
         </div>
         <div class="cmd-row">
-          <code id="cmd-lecture">python video_gate.py "&lt;강의형.mp4&gt;" --mode lecture --max-static-sec 120</code>
+          <code id="cmd-lecture">python video_gate.py "&lt;강의형.mp4&gt;" --mode lecture --max-static-sec 120 --max-static-pct 95</code>
           <button class="copy-btn" data-copy="cmd-lecture">복사</button>
         </div>
         <p style="margin: 8px 0 0; font-size: 13px; color: var(--muted);">
-          v2는 하단 25% 자막 영역을 제외한 본화면 75%를 2fps로 스캔해 자막만 바꾼 클립 재탕까지 차단하며, 실행 시 <code>*_qa_16grid.jpg</code>(16분할 시트)와 <code>*_gate_report.json</code>을 자동 생성합니다.
+          v3는 롱폼 2.5Mbps+ / 쇼츠 4Mbps+ 기준과 <strong>전체 정지율 &lt;20%</strong> + <strong>자막제외 2fps 무루프(&le;1%)</strong>를 동시 검사해 <code>*_qa_16grid.jpg</code>와 <code>*_gate_report.json</code>을 생성합니다.
         </p>
       </section>
     </div>
 
     <footer class="footer-note">
-      AGY Ops Playbook v2 · 누구나 자기 작업 폴더에 복사해 바로 쓸 수 있는 공개 범용 버전
+      AGY Ops Playbook v3 · 누구나 자기 작업 폴더에 복사해 바로 쓸 수 있는 공개 범용 버전
     </footer>
   </div>
 

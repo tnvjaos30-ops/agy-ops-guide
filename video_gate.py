@@ -1,5 +1,5 @@
 ﻿#!/usr/bin/env python3
-"""AGY 공용 영상 물리 검문소 v2 (Exit 0 통과본만 업로드 허용)."""
+"""AGY 공용 영상 물리 검문소 v3 (Exit 0 통과본만 업로드 허용)."""
 from __future__ import annotations
 
 import argparse
@@ -25,7 +25,8 @@ MAX_BUCKET_ITEMS = 6
 MAX_HAMMING_DIST = 5
 
 DEFAULT_MAX_STATIC = {"longform": 9.5, "shorts": 9.5, "lecture": 120.0}
-DEFAULT_MIN_BITRATE = {"longform": 800.0, "shorts": 250.0, "lecture": 250.0}
+DEFAULT_MAX_STATIC_PCT = {"longform": 20.0, "shorts": 20.0, "lecture": 95.0}
+DEFAULT_MIN_BITRATE = {"longform": 2500.0, "shorts": 4000.0, "lecture": 800.0}
 SYSTEM_FONT_CANDIDATES = (
     r"C:\Windows\Fonts\malgunbd.ttf",
     r"C:\Windows\Fonts\arialbd.ttf",
@@ -216,6 +217,7 @@ def analyze_motion_and_loops(video_path: Path, duration_sec: float) -> dict[str,
     prev_frame: bytes | None = None
     cur_static_frames = 0
     max_static_frames = 0
+    static_frames = 0
 
     for _ in range(max_frames):
         chunk = proc.stdout.read(FRAME_BYTES)
@@ -231,6 +233,7 @@ def analyze_motion_and_loops(video_path: Path, duration_sec: float) -> dict[str,
             mad = diff_sum / float(FRAME_BYTES)
             is_static = mad < 1.2
             if is_static:
+                static_frames += 1
                 cur_static_frames += 1
                 if cur_static_frames > max_static_frames:
                     max_static_frames = cur_static_frames
@@ -254,10 +257,12 @@ def analyze_motion_and_loops(video_path: Path, duration_sec: float) -> dict[str,
             repeated_frames += 1
 
     loop_pct = round((repeated_frames / float(total_frames)) * 100.0, 2) if total_frames else 0.0
+    static_pct = round((static_frames / float(total_frames)) * 100.0, 2) if total_frames else 0.0
     return {
         "scan_fps": SCAN_FPS,
         "sampled_frames": total_frames,
         "max_static_sec": round(max_static_frames / float(SCAN_FPS), 1),
+        "static_pct": static_pct,
         "repeated_sec": round(repeated_frames / float(SCAN_FPS), 1),
         "loop_pct": loop_pct,
     }
@@ -324,6 +329,7 @@ def evaluate_gate(
     motion: dict[str, Any],
     args: argparse.Namespace,
     max_static_limit: float,
+    max_static_pct_limit: float,
     min_bitrate_limit: float,
 ) -> list[str]:
     """5중 물리 게이트 실패 사유 목록을 반환한다(빈 리스트면 PASS)."""
@@ -351,6 +357,10 @@ def evaluate_gate(
         failures.append(
             f"정지화면 방치 초과({motion['max_static_sec']}s > {max_static_limit}s)"
         )
+    if motion["static_pct"] >= max_static_pct_limit:
+        failures.append(
+            f"전체 정지율 초과({motion['static_pct']}% >= {max_static_pct_limit}%)"
+        )
     if motion["loop_pct"] > args.max_loop_pct:
         failures.append(
             f"동일 클립 루프 재탕 초과({motion['loop_pct']}% > {args.max_loop_pct}%)"
@@ -359,7 +369,7 @@ def evaluate_gate(
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="AGY 공용 영상 5중 물리 검문소 v2")
+    parser = argparse.ArgumentParser(description="AGY 공용 영상 5중 물리 검문소 v3")
     parser.add_argument("video_path", help="검수할 영상 파일 경로")
     parser.add_argument(
         "--mode",
@@ -368,6 +378,7 @@ def parse_args() -> argparse.Namespace:
         help="영상 유형(lecture는 긴 정지화면 허용)",
     )
     parser.add_argument("--max-static-sec", type=float, default=None, help="연속 정지화면 허용 상한(초)")
+    parser.add_argument("--max-static-pct", type=float, default=None, help="전체 정지 프레임 비율 상한(%%)")
     parser.add_argument("--max-loop-pct", type=float, default=1.0, help="동일 클립 재탕 비율 상한(%%)")
     parser.add_argument("--min-bitrate-kbps", type=float, default=None, help="최소 비디오 비트레이트(kbps)")
     parser.add_argument("--lufs-min", type=float, default=-24.0, help="허용 최소 음량(LUFS)")
@@ -386,6 +397,9 @@ def main() -> int:
 
     max_static_limit = (
         args.max_static_sec if args.max_static_sec is not None else DEFAULT_MAX_STATIC[args.mode]
+    )
+    max_static_pct_limit = (
+        args.max_static_pct if args.max_static_pct is not None else DEFAULT_MAX_STATIC_PCT[args.mode]
     )
     min_bitrate_limit = (
         args.min_bitrate_kbps if args.min_bitrate_kbps is not None else DEFAULT_MIN_BITRATE[args.mode]
@@ -407,10 +421,12 @@ def main() -> int:
     grid_path = build_contact_sheet(
         video_path, meta["duration_sec"], meta["width"], meta["height"], grid_out
     )
-    failures = evaluate_gate(meta, lufs, blacks, motion, args, max_static_limit, min_bitrate_limit)
+    failures = evaluate_gate(
+        meta, lufs, blacks, motion, args, max_static_limit, max_static_pct_limit, min_bitrate_limit
+    )
 
     report = {
-        "gate_version": "v2",
+        "gate_version": "v3",
         "video_path": str(video_path),
         "mode": args.mode,
         "all_pass": len(failures) == 0,
@@ -421,6 +437,7 @@ def main() -> int:
         "motion_and_loop": motion,
         "thresholds": {
             "max_static_sec": max_static_limit,
+            "max_static_pct": max_static_pct_limit,
             "max_loop_pct": args.max_loop_pct,
             "min_bitrate_kbps": min_bitrate_limit,
             "lufs_range": [args.lufs_min, args.lufs_max],
@@ -436,7 +453,7 @@ def main() -> int:
         f"[{status_tag}] {video_path.name} | {meta['width']}x{meta['height']} "
         f"{meta['duration_sec']}s | {meta['video_bitrate_kbps']}kbps | "
         f"LUFS={lufs} | black={len(blacks)} | static={motion['max_static_sec']}s | "
-        f"loop={motion['loop_pct']}% | grid={grid_path}"
+        f"static_pct={motion['static_pct']}% | loop={motion['loop_pct']}% | grid={grid_path}"
     )
     if failures:
         for reason in failures:
